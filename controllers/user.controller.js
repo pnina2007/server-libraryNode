@@ -57,6 +57,7 @@ const signUp = async (req, res, next) => {
   }
 };
 
+
 // 3. התחברות
 const signIn = async (req, res, next) => {
   try {
@@ -70,10 +71,9 @@ const signIn = async (req, res, next) => {
       return next(error);
     }
 
-    // חיפוש משתמש במסד הנתונים
+    // חיפוש משתמש במסד הנתונים לפי האימייל
     const user = await User.findOne({
-      email: email.toLowerCase(),
-      password
+      email: email.toLowerCase()
     });
 
     if (!user) {
@@ -83,10 +83,20 @@ const signIn = async (req, res, next) => {
       return next(error);
     }
 
+    // בדיקת התאמה בין הסיסמה שהוזנה ל-Hash השמור
+    const isPasswordValid = await User.checkPassword(password, user.password);
+
+    if (!isPasswordValid) {
+      const error = new Error('האימייל או הסיסמה שגויים');
+      error.status = 401;
+      error.type = 'Unauthorized';
+      return next(error);
+    }
+
     res.json({
       message: 'ההתחברות הצליחה',
       user: {
-        _id: user._id,
+        id: user._id,
         name: user.name,
         email: user.email,
         phone: user.phone,
